@@ -14,8 +14,9 @@ anything substantial before starting a PR.
 
 ## Automatic / scheduled backups
 
-- [ ] Scheduled backups (not just scans)
-- [ ] Destination rotation policy (fill drive X → alert / await the next drive)
+- [x] Scheduled backups (not just scans)
+- [ ] Continue a scheduled backup onto the next connected destination when the
+      current one fills (today the run stops and waits for the next run / drive)
 - [ ] Notify when a drive is full or a backup needs attention
 
 ## Restore
@@ -39,7 +40,7 @@ anything substantial before starting a PR.
 - [ ] Richer dashboard (trends, coverage over time)
 - [ ] Per-drive detail view (its files, history, integrity)
 - [ ] Toast / notification center for job outcomes
-- [ ] Mobile-friendly layout pass
+- [x] Mobile-friendly layout pass
 
 ## Media metadata & artwork
 

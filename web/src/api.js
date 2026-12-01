@@ -67,6 +67,7 @@ export const api = {
 
   getSettings: () => req('GET', '/settings'),
   saveSettings: (b) => req('PUT', '/settings', b),
+  backupSchedule: () => req('GET', '/backup-schedule'),
 
   jobs: () => req('GET', '/jobs'),
   job: (id) => req('GET', `/jobs/${id}`),

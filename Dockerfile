@@ -1,7 +1,11 @@
 # syntax=docker/dockerfile:1
 
-# --- Stage 1: build the Vue frontend ---
-FROM node:22-alpine AS web
+# Multi-arch: the web and build stages run natively on the builder's platform
+# ($BUILDPLATFORM) and Go cross-compiles for each target (pure Go, CGO off), so
+# only the small runtime stage needs emulation when building other arches.
+
+# --- Stage 1: build the Vue frontend (platform-independent output) ---
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 WORKDIR /web
 COPY web/package*.json ./
 RUN npm ci
@@ -9,7 +13,7 @@ COPY web/ ./
 RUN npm run build
 
 # --- Stage 2: build the Go binary with the frontend embedded ---
-FROM golang:1.25-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -17,7 +21,9 @@ COPY . .
 # Replace the committed placeholder dist with the freshly built assets.
 COPY --from=web /web/dist ./web/dist
 ARG VERSION=dev
-RUN CGO_ENABLED=0 GOOS=linux go build \
+# Set by BuildKit from --platform (e.g. linux/arm64); empty GOARCH means native.
+ARG TARGETOS TARGETARCH
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build \
     -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
     -o /out/archivarr ./cmd/archivarr
 

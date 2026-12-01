@@ -55,7 +55,7 @@ anything substantial before starting a PR.
 
 ## Release & ops
 
-- [ ] Prebuilt multi-arch images (amd64 **and** arm64) — currently amd64 only
+- [x] Prebuilt multi-arch images (amd64 **and** arm64)
 - [ ] PUID / PGID runtime user remapping (linuxserver-style)
 - [ ] Log retention / pruning of the per-job DB log (level + format are already configurable)
 

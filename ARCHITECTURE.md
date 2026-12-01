@@ -135,6 +135,16 @@ requested.
 - **One writer per physical destination drive** at a time (a keyed mutex), since a
   single spinning disk hates concurrent writes.
 - A **scheduler** can enqueue scans for every source on an interval.
+- It can also run **scheduled backups** at a time of day on chosen weekdays
+  (container `TZ`). When a run comes due, every online source's pending files are
+  backed up to the *one* connected destination with the most free space. Picking a
+  single destination keeps two drives from receiving copies of the same file, which
+  fits the archive model. If no destination is connected, the run is skipped. A
+  full drive stops as it does for a manual backup, and the next scheduled or manual
+  backup continues. Runs missed while the server was down aren't caught up later.
+  Each run's outcome is recorded, skips included, and shown on the Activity page.
+  When the last scan and backup ran is stored in the DB, so restarts don't re-run
+  or lose them.
 - Each job records an **origin** — `auto` (scheduler) or `manual` (user, via the
   UI/API). The **pause** (timed or indefinite) suspends *automation*: `auto` jobs
   are held `queued` until resume, while `manual` jobs run regardless — you stay in

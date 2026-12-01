@@ -114,6 +114,8 @@ func NewRouter(d Deps) http.Handler {
 				r.Post("/resume", s.resumeAutomation)
 			})
 
+			r.Get("/backup-schedule", s.backupSchedule)
+
 			r.Route("/settings", func(r chi.Router) {
 				r.Get("/", s.getSettings)
 				r.Put("/", s.putSettings)

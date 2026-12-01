@@ -53,7 +53,29 @@ function summary(job) {
   return ''
 }
 
+// Scheduled-backup status, including skipped runs (which create no job row).
+const schedule = ref(null)
+const showSchedule = computed(() => schedule.value && (schedule.value.enabled || schedule.value.lastRunAt))
+
+const outcomeTag = {
+  started: { type: 'success', label: 'Started' },
+  upToDate: { type: 'success', label: 'Up to date' },
+  skipped: { type: 'warning', label: 'Skipped' },
+}
+
+function outcomeDetail(s) {
+  if (s.lastOutcome === 'started') {
+    const n = s.lastJobIds.length
+    let t = `${n} backup job${n === 1 ? '' : 's'} to ${s.lastDestLabel}`
+    if (s.lastReason) t += ` (${s.lastReason})`
+    return t
+  }
+  if (s.lastOutcome === 'upToDate') return 'Nothing pending'
+  return s.lastReason || ''
+}
+
 async function load() {
+  api.backupSchedule().then((s) => (schedule.value = s)).catch(() => { })
   try {
     jobs.value = (await api.jobs()) || []
     if (selected.value) {
@@ -213,6 +235,33 @@ onUnmounted(() => clearInterval(timer))
         <n-button quaternary @click="load">Refresh</n-button>
       </n-space>
     </n-space>
+
+    <n-card v-if="showSchedule" title="Scheduled backup" size="small" style="margin-bottom: 16px">
+      <template #header-extra>
+        <router-link to="/settings" class="muted" style="font-size: 12px">Settings</router-link>
+      </template>
+      <n-descriptions :column="isMobile ? 1 : 3" label-placement="top" size="small">
+        <n-descriptions-item label="Next run">
+          {{ schedule.enabled ? formatTime(schedule.nextRunAt) : 'Off' }}
+        </n-descriptions-item>
+        <n-descriptions-item label="Last run">
+          <template v-if="schedule.lastRunAt">
+            <div>{{ formatTime(schedule.lastRunAt) }}</div>
+            <n-space :size="6" align="center" style="margin-top: 2px">
+              <n-tag v-if="outcomeTag[schedule.lastOutcome]" size="small" :bordered="false"
+                :type="outcomeTag[schedule.lastOutcome].type">
+                {{ outcomeTag[schedule.lastOutcome].label }}
+              </n-tag>
+              <span class="muted">{{ outcomeDetail(schedule) }}</span>
+            </n-space>
+          </template>
+          <span v-else class="muted">Not yet run</span>
+        </n-descriptions-item>
+        <n-descriptions-item label="Last scheduled backup started">
+          <span :class="{ muted: !schedule.lastStartedAt }">{{ formatTime(schedule.lastStartedAt) }}</span>
+        </n-descriptions-item>
+      </n-descriptions>
+    </n-card>
 
     <n-card>
       <n-data-table :columns="jobColumns" :data="jobs" :row-key="(row) => row.id" :pagination="pagination"

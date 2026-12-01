@@ -29,7 +29,23 @@ type AppSettings struct {
 	ScanHashOnScan bool `json:"scanHashOnScan"`
 	// ScanIntervalMinutes schedules automatic scans of every source (0 = off).
 	ScanIntervalMinutes int `json:"scanIntervalMinutes"`
+
+	// BackupScheduleEnabled turns on scheduled backups: at BackupTime on each of
+	// BackupDays, every source's pending files are backed up to the connected
+	// destination with the most free space. No destination connected → skipped.
+	BackupScheduleEnabled bool `json:"backupScheduleEnabled"`
+	// BackupTime is the time of day ("HH:MM", 24h) in the server's local
+	// timezone (the container's TZ).
+	BackupTime string `json:"backupTime"`
+	// BackupDays are the weekdays to run on (0 = Sunday … 6 = Saturday).
+	BackupDays []int `json:"backupDays"`
 }
+
+// DefaultBackupTime is the scheduled-backup time of day for a fresh install.
+const DefaultBackupTime = "02:00"
+
+// allWeekdays is the default scheduled-backup day set (every day).
+var allWeekdays = []int{0, 1, 2, 3, 4, 5, 6}
 
 // defaultScanExclude is the starting set of exclude patterns for a fresh install
 // (no saved settings yet). It's a convenience baseline, fully editable per
@@ -52,6 +68,8 @@ func DefaultAppSettings() AppSettings {
 	return AppSettings{
 		ScanExclude:    append([]string(nil), defaultScanExclude...),
 		ScanIncludeExt: []string{},
+		BackupTime:     DefaultBackupTime,
+		BackupDays:     append([]int(nil), allWeekdays...),
 	}
 }
 
@@ -72,6 +90,12 @@ func (d *DB) GetAppSettings(ctx context.Context) (AppSettings, error) {
 	}
 	if s.ScanIncludeExt == nil {
 		s.ScanIncludeExt = []string{}
+	}
+	if s.BackupTime == "" {
+		s.BackupTime = DefaultBackupTime
+	}
+	if s.BackupDays == nil {
+		s.BackupDays = append([]int(nil), allWeekdays...)
 	}
 	return s, nil
 }

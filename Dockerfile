@@ -27,9 +27,14 @@ RUN go test ./...
 
 # --- Stage 3: minimal runtime ---
 FROM alpine:3.20
+# /config is created owned by the app user BEFORE the VOLUME line: Docker seeds
+# anonymous and new named volumes from the image's directory (contents and
+# ownership), so without this they're root-owned and the DB can't be created.
+# Bind mounts are unaffected; they keep the host directory's permissions.
 RUN apk add --no-cache ca-certificates tzdata && \
     addgroup -g 1000 archivarr && \
-    adduser -D -u 1000 -G archivarr archivarr
+    adduser -D -u 1000 -G archivarr archivarr && \
+    mkdir -p /config && chown archivarr:archivarr /config
 WORKDIR /app
 COPY --from=build /out/archivarr /app/archivarr
 VOLUME ["/config"]

@@ -139,6 +139,14 @@ func (d *DB) AppendJobLog(ctx context.Context, id int64, line string) error {
 	return err
 }
 
+// HasActiveBackup reports whether any backup job is queued or running.
+func (d *DB) HasActiveBackup(ctx context.Context) (bool, error) {
+	var n int
+	err := d.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM jobs WHERE type = 'backup' AND status IN ('queued','running'))`).Scan(&n)
+	return n == 1, err
+}
+
 // ListQueuedJobIDs returns the ids of all jobs still waiting to run, oldest first.
 func (d *DB) ListQueuedJobIDs(ctx context.Context) ([]int64, error) {
 	rows, err := d.QueryContext(ctx, `SELECT id FROM jobs WHERE status = 'queued' ORDER BY id`)

@@ -17,8 +17,9 @@ type DB struct {
 	*sql.DB
 }
 
-// Open opens (creating if needed) the SQLite database at path with WAL mode,
-// a busy timeout, and foreign-key enforcement applied to every connection.
+// Open opens (creating if needed) the SQLite database at path using the default
+// rollback journal (not WAL), with a busy timeout and foreign-key enforcement
+// applied to every connection.
 func Open(path string) (*DB, error) {
 	if dir := filepath.Dir(path); dir != "" && dir != "." {
 		if err := os.MkdirAll(dir, 0o755); err != nil {

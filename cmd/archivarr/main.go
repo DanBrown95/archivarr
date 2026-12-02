@@ -107,6 +107,7 @@ func main() {
 		},
 	}
 	jobManager := jobs.NewManager(database, scanEngine, backupRunner, cfg.Workers)
+	jobManager.RefreshDrives = monitor.Refresh
 	jobManager.Start(ctx)
 	go jobManager.RunScheduler(ctx)
 

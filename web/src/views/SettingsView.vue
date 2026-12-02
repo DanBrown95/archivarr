@@ -113,7 +113,14 @@ const form = ref({
   scanIncludeExt: [],
   scanHashOnScan: false,
   scanIntervalMinutes: 0,
+  backupScheduleEnabled: false,
+  backupTime: '02:00',
+  backupDays: [0, 1, 2, 3, 4, 5, 6],
 })
+
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+// The server's timezone abbreviation (container TZ), which backup times use.
+const serverTimezone = ref('')
 
 async function load() {
   loading.value = true
@@ -124,7 +131,11 @@ async function load() {
       scanIncludeExt: s.scanIncludeExt || [],
       scanHashOnScan: !!s.scanHashOnScan,
       scanIntervalMinutes: s.scanIntervalMinutes || 0,
+      backupScheduleEnabled: !!s.backupScheduleEnabled,
+      backupTime: s.backupTime || '02:00',
+      backupDays: s.backupDays || [],
     }
+    api.backupSchedule().then((b) => (serverTimezone.value = b.timezone)).catch(() => { })
   } catch (e) {
     message.error(String(e))
   } finally {
@@ -134,6 +145,10 @@ async function load() {
 onMounted(load)
 
 async function save() {
+  if (form.value.backupScheduleEnabled && !form.value.backupDays.length) {
+    message.warning('Choose at least one day for scheduled backups')
+    return
+  }
   saving.value = true
   try {
     form.value = await api.saveSettings(form.value)
@@ -240,6 +255,36 @@ async function save() {
               <n-switch v-model:value="form.scanHashOnScan" />
               <span class="muted hint">Slower, but enables integrity checks. Manual scans choose this per run.</span>
             </div>
+          </n-form-item>
+        </n-form>
+      </n-card>
+
+      <n-card title="Scheduled backups" style="margin-top: 16px">
+        <p class="muted" style="margin-top: 0">
+          At the scheduled time, every source's pending files are backed up to the connected destination
+          drive with the most free space. If no destination is connected, that run is skipped. A full
+          drive stops the run; the next scheduled or manual backup continues on another drive.
+        </p>
+        <n-form :label-placement="isMobile ? 'top' : 'left'" :label-width="isMobile ? undefined : 220">
+          <n-form-item label="Enable scheduled backups">
+            <n-switch v-model:value="form.backupScheduleEnabled" />
+          </n-form-item>
+          <n-form-item label="Time">
+            <div class="control-with-hint">
+              <n-time-picker v-model:formatted-value="form.backupTime" value-format="HH:mm" format="HH:mm"
+                :actions="['confirm']" :disabled="!form.backupScheduleEnabled" class="interval-input" />
+              <span class="muted hint">
+                Server time{{ serverTimezone ? ` (${serverTimezone})` : '' }}, set by the container's
+                <span class="mono">TZ</span>.
+              </span>
+            </div>
+          </n-form-item>
+          <n-form-item label="Days">
+            <n-checkbox-group v-model:value="form.backupDays" :disabled="!form.backupScheduleEnabled">
+              <n-space :size="12">
+                <n-checkbox v-for="(d, i) in weekdays" :key="i" :value="i" :label="d" />
+              </n-space>
+            </n-checkbox-group>
           </n-form-item>
         </n-form>
       </n-card>

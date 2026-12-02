@@ -61,6 +61,13 @@ type Manager struct {
 	cancels   map[int64]context.CancelFunc
 	destLocks *keyedMutex
 	baseCtx   context.Context
+
+	// RefreshDrives, if set, re-detects connected drives right before a
+	// scheduled backup picks a destination. It's injected (the drive monitor's
+	// Refresh) so this package doesn't import drive and stays testable off Linux.
+	RefreshDrives func(context.Context)
+	// now is the scheduler's clock; tests replace it.
+	now func() time.Time
 }
 
 // NewManager constructs a Manager. Call Start to launch workers.
@@ -76,6 +83,7 @@ func NewManager(database *db.DB, scanEngine *scan.Engine, backupRunner *backup.R
 		workers:   workers,
 		cancels:   make(map[int64]context.CancelFunc),
 		destLocks: newKeyedMutex(),
+		now:       time.Now,
 	}
 }
 
